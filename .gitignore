@@ -1,0 +1,25 @@
+# Original Unity game payload copied from Steam.
+/MonoBleedingEdge/
+/Rusty's Retirement_Data/
+/Rusty's Retirement.exe
+/RustyLauncher.exe
+/UnityCrashHandler64.exe
+/UnityPlayer.dll
+
+# Installed mod loader/runtime output.
+/BepInEx/
+/doorstop_config.ini
+/winhttp.dll
+
+# Local build outputs.
+/mod-src/**/bin/
+/mod-src/**/obj/
+/mod-src/**/TestResults/
+
+# Local editor/system noise.
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
