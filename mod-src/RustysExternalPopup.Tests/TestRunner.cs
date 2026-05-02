@@ -21,6 +21,9 @@ namespace RustysExternalPopup.Tests
             Run("DeduplicationCache rejects repeated ids", DeduplicationCacheRejectsRepeatedIds);
             Run("RemotePollingClient parses single message response", RemotePollingClientParsesSingleMessageResponse);
             Run("RemotePollingClient parses array response", RemotePollingClientParsesArrayResponse);
+            Run("SpeechBubbleLayout wraps long Chinese text", SpeechBubbleLayoutWrapsLongChineseText);
+            Run("SpeechBubbleLayout breaks long unspaced words", SpeechBubbleLayoutBreaksLongUnspacedWords);
+            Run("SpeechBubbleLayout truncates overflowing text with ellipsis", SpeechBubbleLayoutTruncatesOverflowingTextWithEllipsis);
 
             Console.WriteLine("Passed: " + _passed);
             Console.WriteLine("Failed: " + _failed);
@@ -177,6 +180,32 @@ namespace RustysExternalPopup.Tests
             AssertEquals("2", messages.Length.ToString(), "message count");
             AssertEquals("one", messages[0].Message, "first message");
             AssertEquals("two", messages[1].Message, "second message");
+        }
+
+        private static void SpeechBubbleLayoutWrapsLongChineseText()
+        {
+            var layout = SpeechBubbleLayout.Create("这是一个非常长的服务器警告消息需要自动换行否则会跑到气泡外面", 120, 12, 4);
+
+            AssertTrue(layout.LineCount > 1, "Chinese text should wrap into multiple lines");
+            AssertTrue(layout.MaxLineLength <= 12, "line length should stay within limit");
+            AssertFalse(layout.Text.EndsWith("...", StringComparison.Ordinal), "text should not be truncated");
+            AssertTrue(layout.Height > 0.9f, "bubble height should grow for multiple lines");
+        }
+
+        private static void SpeechBubbleLayoutBreaksLongUnspacedWords()
+        {
+            var layout = SpeechBubbleLayout.Create("https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 120, 14, 5);
+
+            AssertTrue(layout.LineCount > 1, "long URL-like text should wrap");
+            AssertTrue(layout.MaxLineLength <= 14, "long segments should be hard-wrapped");
+        }
+
+        private static void SpeechBubbleLayoutTruncatesOverflowingTextWithEllipsis()
+        {
+            var layout = SpeechBubbleLayout.Create("abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz", 30, 10, 3);
+
+            AssertTrue(layout.Text.EndsWith("...", StringComparison.Ordinal), "overflowing text should end with ellipsis");
+            AssertTrue(layout.LineCount <= 3, "line count should not exceed max lines");
         }
 
         private static void Run(string name, Action test)

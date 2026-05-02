@@ -212,13 +212,7 @@ public sealed class SpeechBubblePresenter
 
     private static string Format(PopupMessage message)
     {
-        string text = message != null ? message.Message : String.Empty;
-        if (text.Length > 80)
-        {
-            text = text.Substring(0, 77) + "...";
-        }
-
-        return text;
+        return message != null ? message.Message : String.Empty;
     }
 
     private sealed class BubbleView
@@ -239,9 +233,9 @@ public sealed class SpeechBubblePresenter
 
         public void Show(string text, float seconds)
         {
-            _text.text = Wrap(text, 28);
-            int lines = Math.Max(1, _text.text.Split('\n').Length);
-            _background.localScale = new Vector3(2.8f, 0.55f + lines * 0.26f, 1f);
+            SpeechBubbleLayout layout = SpeechBubbleLayout.Create(text, 140, 24, 5);
+            _text.text = layout.Text;
+            _background.localScale = new Vector3(layout.Width, layout.Height, 1f);
             _hideAt = Time.time + Math.Max(1f, seconds);
             Root.SetActive(true);
         }
@@ -255,35 +249,5 @@ public sealed class SpeechBubblePresenter
             }
         }
 
-        private static string Wrap(string text, int width)
-        {
-            if (String.IsNullOrEmpty(text) || text.Length <= width)
-            {
-                return text;
-            }
-
-            var result = new System.Text.StringBuilder();
-            int lineLength = 0;
-            string[] words = text.Split(' ');
-            for (int i = 0; i < words.Length; i++)
-            {
-                string word = words[i];
-                if (lineLength > 0 && lineLength + word.Length + 1 > width)
-                {
-                    result.Append('\n');
-                    lineLength = 0;
-                }
-                else if (lineLength > 0)
-                {
-                    result.Append(' ');
-                    lineLength++;
-                }
-
-                result.Append(word);
-                lineLength += word.Length;
-            }
-
-            return result.ToString();
-        }
     }
 }

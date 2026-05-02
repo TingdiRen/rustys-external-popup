@@ -15,7 +15,8 @@ $coreSources = @(
     "mod-src\RustysExternalPopup\Core\MessageParser.cs",
     "mod-src\RustysExternalPopup\Core\LocalHttpServer.cs",
     "mod-src\RustysExternalPopup\Core\DeduplicationCache.cs",
-    "mod-src\RustysExternalPopup\Core\RemotePollingClient.cs"
+    "mod-src\RustysExternalPopup\Core\RemotePollingClient.cs",
+    "mod-src\RustysExternalPopup\Core\SpeechBubbleLayout.cs"
 ) | ForEach-Object { Join-Path $root $_ }
 
 $testSources = @(
