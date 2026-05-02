@@ -14,6 +14,9 @@ namespace RustysExternalPopup.Tests
             Run("ParseJson rejects missing message", ParseJsonRejectsMissingMessage);
             Run("ParseJson rejects invalid JSON", ParseJsonRejectsInvalidJson);
             Run("ParseGetMessage decodes msg query value", ParseGetMessageDecodesMsgQueryValue);
+            Run("LocalHttpServer parses raw GET popup request", LocalHttpServerParsesRawGetPopupRequest);
+            Run("LocalHttpServer parses raw POST popup request", LocalHttpServerParsesRawPostPopupRequest);
+            Run("LocalHttpServer rejects unsupported path", LocalHttpServerRejectsUnsupportedPath);
 
             Console.WriteLine("Passed: " + _passed);
             Console.WriteLine("Failed: " + _failed);
@@ -72,6 +75,57 @@ namespace RustysExternalPopup.Tests
 
             AssertTrue(ok, error);
             AssertEquals("hello world", message.Message, "message");
+        }
+
+        private static void LocalHttpServerParsesRawGetPopupRequest()
+        {
+            PopupMessage message;
+            int statusCode;
+            string responseText;
+
+            bool ok = LocalHttpServer.TryParsePopupRequest(
+                "GET /popup?msg=hello%20from%20http HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
+                out message,
+                out statusCode,
+                out responseText);
+
+            AssertTrue(ok, responseText);
+            AssertEquals("200", statusCode.ToString(), "status");
+            AssertEquals("hello from http", message.Message, "message");
+        }
+
+        private static void LocalHttpServerParsesRawPostPopupRequest()
+        {
+            PopupMessage message;
+            int statusCode;
+            string responseText;
+
+            bool ok = LocalHttpServer.TryParsePopupRequest(
+                "POST /popup HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 23\r\n\r\n{\"message\":\"post hello\"}",
+                out message,
+                out statusCode,
+                out responseText);
+
+            AssertTrue(ok, responseText);
+            AssertEquals("200", statusCode.ToString(), "status");
+            AssertEquals("post hello", message.Message, "message");
+        }
+
+        private static void LocalHttpServerRejectsUnsupportedPath()
+        {
+            PopupMessage message;
+            int statusCode;
+            string responseText;
+
+            bool ok = LocalHttpServer.TryParsePopupRequest(
+                "GET /nope?msg=hello HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
+                out message,
+                out statusCode,
+                out responseText);
+
+            AssertFalse(ok, "unsupported path should be rejected");
+            AssertEquals("404", statusCode.ToString(), "status");
+            AssertTrue(responseText.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0, "response should explain not found");
         }
 
         private static void Run(string name, Action test)
