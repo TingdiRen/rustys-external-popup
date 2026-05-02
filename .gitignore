@@ -15,6 +15,8 @@
 /mod-src/**/bin/
 /mod-src/**/obj/
 /mod-src/**/TestResults/
+/mod-src/**/*.exe
+/mod-src/**/*.pdb
 
 # Local editor/system noise.
 .vs/
