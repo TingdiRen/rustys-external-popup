@@ -173,13 +173,11 @@ public sealed class SpeechBubblePresenter
         root.transform.localPosition = new Vector3(0f, verticalOffset, 0f);
         root.transform.localRotation = Quaternion.identity;
 
-        GameObject background = new GameObject("Background");
-        background.transform.SetParent(root.transform, false);
-        var backgroundRenderer = background.AddComponent<SpriteRenderer>();
-        backgroundRenderer.sprite = GetBackgroundSprite();
-        backgroundRenderer.color = new Color(1f, 1f, 1f, 0.92f);
-        backgroundRenderer.sortingOrder = 32000;
-        background.transform.localScale = new Vector3(2.8f, 0.9f, 1f);
+        GameObject fill = CreateSpriteChild(root.transform, "Fill", new Color(1f, 1f, 1f, 0.95f), 32000);
+        GameObject top = CreateSpriteChild(root.transform, "BorderTop", Color.black, 32002);
+        GameObject bottom = CreateSpriteChild(root.transform, "BorderBottom", Color.black, 32002);
+        GameObject left = CreateSpriteChild(root.transform, "BorderLeft", Color.black, 32002);
+        GameObject right = CreateSpriteChild(root.transform, "BorderRight", Color.black, 32002);
 
         GameObject text = new GameObject("Text");
         text.transform.SetParent(root.transform, false);
@@ -187,13 +185,32 @@ public sealed class SpeechBubblePresenter
         var textMesh = text.AddComponent<TextMesh>();
         textMesh.anchor = TextAnchor.MiddleCenter;
         textMesh.alignment = TextAlignment.Center;
-        textMesh.characterSize = 0.085f;
-        textMesh.fontSize = 32;
+        textMesh.characterSize = 0.12f;
+        textMesh.fontSize = 40;
         textMesh.color = Color.black;
         var textRenderer = text.GetComponent<MeshRenderer>();
         textRenderer.sortingOrder = 32001;
 
-        return new BubbleView(root, background.transform, textMesh);
+        return new BubbleView(
+            root,
+            fill.transform,
+            top.transform,
+            bottom.transform,
+            left.transform,
+            right.transform,
+            textMesh,
+            textRenderer);
+    }
+
+    private GameObject CreateSpriteChild(Transform parent, string name, Color color, int sortingOrder)
+    {
+        GameObject child = new GameObject(name);
+        child.transform.SetParent(parent, false);
+        var renderer = child.AddComponent<SpriteRenderer>();
+        renderer.sprite = GetBackgroundSprite();
+        renderer.color = color;
+        renderer.sortingOrder = sortingOrder;
+        return child;
     }
 
     private Sprite GetBackgroundSprite()
@@ -217,15 +234,33 @@ public sealed class SpeechBubblePresenter
 
     private sealed class BubbleView
     {
-        private readonly Transform _background;
+        private readonly Transform _fill;
+        private readonly Transform _top;
+        private readonly Transform _bottom;
+        private readonly Transform _left;
+        private readonly Transform _right;
         private readonly TextMesh _text;
+        private readonly MeshRenderer _textRenderer;
         private float _hideAt;
 
-        public BubbleView(GameObject root, Transform background, TextMesh text)
+        public BubbleView(
+            GameObject root,
+            Transform fill,
+            Transform top,
+            Transform bottom,
+            Transform left,
+            Transform right,
+            TextMesh text,
+            MeshRenderer textRenderer)
         {
             Root = root;
-            _background = background;
+            _fill = fill;
+            _top = top;
+            _bottom = bottom;
+            _left = left;
+            _right = right;
             _text = text;
+            _textRenderer = textRenderer;
             Root.SetActive(false);
         }
 
@@ -233,11 +268,11 @@ public sealed class SpeechBubblePresenter
 
         public void Show(string text, float seconds)
         {
-            SpeechBubbleLayout layout = SpeechBubbleLayout.Create(text, 90, 18, 5);
+            SpeechBubbleLayout layout = SpeechBubbleLayout.Create(text, 160, 24, 5);
             _text.text = layout.Text;
-            _background.localScale = new Vector3(layout.Width, layout.Height, 1f);
-            _hideAt = Time.time + Math.Max(1f, seconds);
             Root.SetActive(true);
+            ResizeFrame(layout);
+            _hideAt = Time.time + Math.Max(1f, seconds);
         }
 
         public void Tick()
@@ -247,6 +282,43 @@ public sealed class SpeechBubblePresenter
             {
                 Root.SetActive(false);
             }
+        }
+
+        private void ResizeFrame(SpeechBubbleLayout layout)
+        {
+            Bounds bounds = _textRenderer.bounds;
+            Vector3 lossyScale = Root.transform.lossyScale;
+            float parentScaleX = Math.Max(0.001f, Math.Abs(lossyScale.x));
+            float parentScaleY = Math.Max(0.001f, Math.Abs(lossyScale.y));
+
+            float textWidth = bounds.size.x / parentScaleX;
+            float textHeight = bounds.size.y / parentScaleY;
+            if (textWidth <= 0.01f || textHeight <= 0.01f)
+            {
+                textWidth = layout.Width;
+                textHeight = layout.Height;
+            }
+
+            float paddingX = 0.34f;
+            float paddingY = 0.22f;
+            float border = 0.045f;
+            float width = Math.Max(layout.Width, textWidth + paddingX * 2f);
+            float height = Math.Max(layout.Height, textHeight + paddingY * 2f);
+
+            _fill.localPosition = Vector3.zero;
+            _fill.localScale = new Vector3(width, height, 1f);
+
+            _top.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            _top.localScale = new Vector3(width + border * 2f, border, 1f);
+
+            _bottom.localPosition = new Vector3(0f, -height * 0.5f, 0f);
+            _bottom.localScale = new Vector3(width + border * 2f, border, 1f);
+
+            _left.localPosition = new Vector3(-width * 0.5f, 0f, 0f);
+            _left.localScale = new Vector3(border, height + border * 2f, 1f);
+
+            _right.localPosition = new Vector3(width * 0.5f, 0f, 0f);
+            _right.localScale = new Vector3(border, height + border * 2f, 1f);
         }
 
     }
