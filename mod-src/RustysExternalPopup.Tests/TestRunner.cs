@@ -24,6 +24,7 @@ namespace RustysExternalPopup.Tests
             Run("SpeechBubbleLayout wraps long Chinese text", SpeechBubbleLayoutWrapsLongChineseText);
             Run("SpeechBubbleLayout breaks long unspaced words", SpeechBubbleLayoutBreaksLongUnspacedWords);
             Run("SpeechBubbleLayout truncates overflowing text with ellipsis", SpeechBubbleLayoutTruncatesOverflowingTextWithEllipsis);
+            Run("SpeechBubbleLayout constrains mixed Chinese command text by visual width", SpeechBubbleLayoutConstrainsMixedChineseCommandTextByVisualWidth);
 
             Console.WriteLine("Passed: " + _passed);
             Console.WriteLine("Failed: " + _failed);
@@ -184,10 +185,10 @@ namespace RustysExternalPopup.Tests
 
         private static void SpeechBubbleLayoutWrapsLongChineseText()
         {
-            var layout = SpeechBubbleLayout.Create("这是一个非常长的服务器警告消息需要自动换行否则会跑到气泡外面", 120, 12, 4);
+            var layout = SpeechBubbleLayout.Create("这是一个非常长的服务器警告消息需要自动换行否则会跑到气泡外面", 120, 18, 6);
 
             AssertTrue(layout.LineCount > 1, "Chinese text should wrap into multiple lines");
-            AssertTrue(layout.MaxLineLength <= 12, "line length should stay within limit");
+            AssertTrue(layout.MaxLineColumns <= 18, "visual line width should stay within limit");
             AssertFalse(layout.Text.EndsWith("...", StringComparison.Ordinal), "text should not be truncated");
             AssertTrue(layout.Height > 0.9f, "bubble height should grow for multiple lines");
         }
@@ -206,6 +207,19 @@ namespace RustysExternalPopup.Tests
 
             AssertTrue(layout.Text.EndsWith("...", StringComparison.Ordinal), "overflowing text should end with ellipsis");
             AssertTrue(layout.LineCount <= 3, "line count should not exceed max lines");
+        }
+
+        private static void SpeechBubbleLayoutConstrainsMixedChineseCommandTextByVisualWidth()
+        {
+            var layout = SpeechBubbleLayout.Create(
+                "请使用codex进行审查以发现一些你可能已经错过的错误：调用示例：codex_search query=model_reasoning_effort",
+                90,
+                18,
+                5);
+
+            AssertTrue(layout.MaxLineColumns <= 18, "mixed CJK and command text should stay within visual width");
+            AssertTrue(layout.LineCount <= 5, "line count should be capped");
+            AssertTrue(layout.Text.IndexOf('\n') >= 0, "message should wrap");
         }
 
         private static void Run(string name, Action test)

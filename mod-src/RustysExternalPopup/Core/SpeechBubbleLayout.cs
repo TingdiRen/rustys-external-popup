@@ -5,11 +5,12 @@ namespace RustysExternalPopup.Core
 {
     public sealed class SpeechBubbleLayout
     {
-        public SpeechBubbleLayout(string text, int lineCount, int maxLineLength, float width, float height)
+        public SpeechBubbleLayout(string text, int lineCount, int maxLineLength, int maxLineColumns, float width, float height)
         {
             Text = text;
             LineCount = lineCount;
             MaxLineLength = maxLineLength;
+            MaxLineColumns = maxLineColumns;
             Width = width;
             Height = height;
         }
@@ -17,6 +18,7 @@ namespace RustysExternalPopup.Core
         public string Text { get; private set; }
         public int LineCount { get; private set; }
         public int MaxLineLength { get; private set; }
+        public int MaxLineColumns { get; private set; }
         public float Width { get; private set; }
         public float Height { get; private set; }
 
@@ -28,10 +30,9 @@ namespace RustysExternalPopup.Core
 
             string normalized = Normalize(text);
             bool truncated = false;
-            int displayLimit = Math.Min(maxCharacters, maxLineCharacters * maxLines);
-            if (normalized.Length > displayLimit)
+            if (normalized.Length > maxCharacters)
             {
-                normalized = normalized.Substring(0, Math.Max(0, displayLimit - 3)).TrimEnd() + "...";
+                normalized = normalized.Substring(0, Math.Max(0, maxCharacters - 3)).TrimEnd() + "...";
                 truncated = true;
             }
 
@@ -45,20 +46,30 @@ namespace RustysExternalPopup.Core
             }
 
             int maxLineLength = 0;
+            int maxLineColumns = 0;
             for (int i = 0; i < lines.Length; i++)
             {
                 maxLineLength = Math.Max(maxLineLength, lines[i].Length);
+                maxLineColumns = Math.Max(maxLineColumns, MeasureColumns(lines[i]));
             }
-
-            float width = Math.Max(1.4f, 0.58f + Math.Min(maxLineCharacters, Math.Max(maxLineLength, 6)) * 0.105f);
-            float height = 0.55f + Math.Max(1, lines.Length) * 0.26f;
 
             if (truncated && !wrapped.EndsWith("...", StringComparison.Ordinal))
             {
                 wrapped = AppendEllipsis(wrapped, maxLineCharacters);
+                lines = wrapped.Split('\n');
+                maxLineLength = 0;
+                maxLineColumns = 0;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    maxLineLength = Math.Max(maxLineLength, lines[i].Length);
+                    maxLineColumns = Math.Max(maxLineColumns, MeasureColumns(lines[i]));
+                }
             }
 
-            return new SpeechBubbleLayout(wrapped, lines.Length, maxLineLength, width, height);
+            float width = Math.Max(1.55f, 0.46f + Math.Min(maxLineCharacters, Math.Max(maxLineColumns, 8)) * 0.078f);
+            float height = 0.42f + Math.Max(1, lines.Length) * 0.21f;
+
+            return new SpeechBubbleLayout(wrapped, lines.Length, maxLineLength, maxLineColumns, width, height);
         }
 
         private static string Normalize(string text)
@@ -79,48 +90,49 @@ namespace RustysExternalPopup.Core
             }
 
             var result = new StringBuilder();
-            int lineLength = 0;
+            int lineColumns = 0;
             int lastBreakInResult = -1;
-            int charsSinceBreak = 0;
+            int columnsSinceBreak = 0;
 
             for (int i = 0; i < text.Length; i++)
             {
                 char c = text[i];
+                int charColumns = MeasureColumns(c);
                 bool isSpace = Char.IsWhiteSpace(c);
                 if (isSpace)
                 {
-                    if (lineLength == 0)
+                    if (lineColumns == 0)
                     {
                         continue;
                     }
 
                     lastBreakInResult = result.Length;
-                    charsSinceBreak = 0;
+                    columnsSinceBreak = 0;
                     result.Append(' ');
-                    lineLength++;
+                    lineColumns++;
                     continue;
                 }
 
-                if (lineLength >= width)
+                if (lineColumns > 0 && lineColumns + charColumns > width)
                 {
-                    if (lastBreakInResult >= 0 && charsSinceBreak > 0 && charsSinceBreak < width)
+                    if (lastBreakInResult >= 0 && columnsSinceBreak > 0 && columnsSinceBreak < width)
                     {
                         result[lastBreakInResult] = '\n';
-                        lineLength = charsSinceBreak;
+                        lineColumns = columnsSinceBreak;
                     }
                     else
                     {
                         result.Append('\n');
-                        lineLength = 0;
+                        lineColumns = 0;
                     }
 
                     lastBreakInResult = -1;
-                    charsSinceBreak = 0;
+                    columnsSinceBreak = 0;
                 }
 
                 result.Append(c);
-                lineLength++;
-                charsSinceBreak++;
+                lineColumns += charColumns;
+                columnsSinceBreak += charColumns;
             }
 
             return TrimLineEnds(result.ToString());
@@ -139,10 +151,7 @@ namespace RustysExternalPopup.Core
                 string line = lines[i].Trim();
                 if (i == maxLines - 1)
                 {
-                    line = line.Length > maxLineCharacters - 3
-                        ? line.Substring(0, maxLineCharacters - 3)
-                        : line;
-                    line = line.TrimEnd() + "...";
+                    line = TruncateToColumns(line, maxLineCharacters - 3).TrimEnd() + "...";
                 }
 
                 result.Append(line);
@@ -156,12 +165,57 @@ namespace RustysExternalPopup.Core
             int lastLineStart = wrapped.LastIndexOf('\n') + 1;
             string prefix = wrapped.Substring(0, lastLineStart);
             string lastLine = wrapped.Substring(lastLineStart);
-            if (lastLine.Length > maxLineCharacters - 3)
+            return prefix + TruncateToColumns(lastLine, maxLineCharacters - 3).TrimEnd() + "...";
+        }
+
+        private static string TruncateToColumns(string value, int maxColumns)
+        {
+            var result = new StringBuilder();
+            int columns = 0;
+            for (int i = 0; i < value.Length; i++)
             {
-                lastLine = lastLine.Substring(0, maxLineCharacters - 3);
+                int charColumns = MeasureColumns(value[i]);
+                if (columns + charColumns > maxColumns)
+                {
+                    break;
+                }
+
+                result.Append(value[i]);
+                columns += charColumns;
             }
 
-            return prefix + lastLine.TrimEnd() + "...";
+            return result.ToString();
+        }
+
+        private static int MeasureColumns(string value)
+        {
+            int columns = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                columns += MeasureColumns(value[i]);
+            }
+
+            return columns;
+        }
+
+        private static int MeasureColumns(char c)
+        {
+            if (c >= 0x2E80 && c <= 0x9FFF)
+            {
+                return 2;
+            }
+
+            if (c >= 0xAC00 && c <= 0xD7AF)
+            {
+                return 2;
+            }
+
+            if (c >= 0xFF00 && c <= 0xFFEF)
+            {
+                return 2;
+            }
+
+            return 1;
         }
 
         private static string TrimLineEnds(string value)

@@ -187,8 +187,8 @@ public sealed class SpeechBubblePresenter
         var textMesh = text.AddComponent<TextMesh>();
         textMesh.anchor = TextAnchor.MiddleCenter;
         textMesh.alignment = TextAlignment.Center;
-        textMesh.characterSize = 0.12f;
-        textMesh.fontSize = 40;
+        textMesh.characterSize = 0.085f;
+        textMesh.fontSize = 32;
         textMesh.color = Color.black;
         var textRenderer = text.GetComponent<MeshRenderer>();
         textRenderer.sortingOrder = 32001;
@@ -233,7 +233,7 @@ public sealed class SpeechBubblePresenter
 
         public void Show(string text, float seconds)
         {
-            SpeechBubbleLayout layout = SpeechBubbleLayout.Create(text, 140, 24, 5);
+            SpeechBubbleLayout layout = SpeechBubbleLayout.Create(text, 90, 18, 5);
             _text.text = layout.Text;
             _background.localScale = new Vector3(layout.Width, layout.Height, 1f);
             _hideAt = Time.time + Math.Max(1f, seconds);
