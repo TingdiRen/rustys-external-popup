@@ -15,26 +15,25 @@
 **Files:**
 - Create: `tools/Test-CodexHookToRusty.ps1`
 
-- [ ] Write a test that starts a fake HTTP listener, invokes `tools/Send-CodexHookToRusty.ps1`, and expects one POST with `message`, `target`, `id`, and `level`.
-- [ ] Write a test that points the script at an unreachable endpoint and expects exit code `0` plus valid hook JSON.
-- [ ] Run the test and verify it fails because `tools/Send-CodexHookToRusty.ps1` does not exist.
+- [x] Write a test that starts a fake HTTP listener, invokes `tools/Send-CodexHookToRusty.ps1`, and expects one POST with `message`, `target`, `id`, and `level`.
+- [x] Write a test that points the script at an unreachable endpoint and expects exit code `0` plus valid hook JSON.
+- [x] Run the test and verify it fails because `tools/Send-CodexHookToRusty.ps1` does not exist.
 
 ### Task 2: Minimal Hook Script
 
 **Files:**
 - Create: `tools/Send-CodexHookToRusty.ps1`
 
-- [ ] Implement stdin JSON parsing, fallback message handling, POST body construction, and safe failure behavior.
-- [ ] Run `tools/Test-CodexHookToRusty.ps1` and verify it passes.
+- [x] Implement stdin JSON parsing, fallback message handling, POST body construction, and safe failure behavior.
+- [x] Run `tools/Test-CodexHookToRusty.ps1` and verify it passes.
 
 ### Task 3: Developer Docs
 
 **Files:**
 - Create: `docs/codex-hook.md`
 
-- [ ] Document the `~/.codex/config.toml` Stop hook snippet.
-- [ ] Document test commands and troubleshooting.
-- [ ] Document Phase B bridge-service upgrade direction without implementing it.
-- [ ] Run the hook tests and mod build tests.
+- [x] Document the `~/.codex/config.toml` Stop hook snippet.
+- [x] Document test commands and troubleshooting.
+- [x] Document Phase B bridge-service upgrade direction without implementing it.
+- [x] Run the hook tests and mod build tests.
 - [ ] Commit the branch changes.
-
