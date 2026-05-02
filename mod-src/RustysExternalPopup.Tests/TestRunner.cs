@@ -17,6 +17,9 @@ namespace RustysExternalPopup.Tests
             Run("LocalHttpServer parses raw GET popup request", LocalHttpServerParsesRawGetPopupRequest);
             Run("LocalHttpServer parses raw POST popup request", LocalHttpServerParsesRawPostPopupRequest);
             Run("LocalHttpServer rejects unsupported path", LocalHttpServerRejectsUnsupportedPath);
+            Run("DeduplicationCache rejects repeated ids", DeduplicationCacheRejectsRepeatedIds);
+            Run("RemotePollingClient parses single message response", RemotePollingClientParsesSingleMessageResponse);
+            Run("RemotePollingClient parses array response", RemotePollingClientParsesArrayResponse);
 
             Console.WriteLine("Passed: " + _passed);
             Console.WriteLine("Failed: " + _failed);
@@ -126,6 +129,41 @@ namespace RustysExternalPopup.Tests
             AssertFalse(ok, "unsupported path should be rejected");
             AssertEquals("404", statusCode.ToString(), "status");
             AssertTrue(responseText.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0, "response should explain not found");
+        }
+
+        private static void DeduplicationCacheRejectsRepeatedIds()
+        {
+            var cache = new DeduplicationCache(3);
+
+            AssertTrue(cache.ShouldAccept(new PopupMessage { Id = "one", Message = "first" }), "first id should be accepted");
+            AssertFalse(cache.ShouldAccept(new PopupMessage { Id = "one", Message = "again" }), "repeated id should be rejected");
+            AssertTrue(cache.ShouldAccept(new PopupMessage { Message = "no id" }), "messages without id should be accepted");
+        }
+
+        private static void RemotePollingClientParsesSingleMessageResponse()
+        {
+            PopupMessage[] messages;
+            string error;
+
+            bool ok = RemotePollingClient.TryParseResponse("{\"message\":\"remote hello\",\"id\":\"r1\"}", out messages, out error);
+
+            AssertTrue(ok, error);
+            AssertEquals("1", messages.Length.ToString(), "message count");
+            AssertEquals("remote hello", messages[0].Message, "message");
+            AssertEquals("r1", messages[0].Id, "id");
+        }
+
+        private static void RemotePollingClientParsesArrayResponse()
+        {
+            PopupMessage[] messages;
+            string error;
+
+            bool ok = RemotePollingClient.TryParseResponse("[{\"message\":\"one\"},{\"message\":\"two\"}]", out messages, out error);
+
+            AssertTrue(ok, error);
+            AssertEquals("2", messages.Length.ToString(), "message count");
+            AssertEquals("one", messages[0].Message, "first message");
+            AssertEquals("two", messages[1].Message, "second message");
         }
 
         private static void Run(string name, Action test)
