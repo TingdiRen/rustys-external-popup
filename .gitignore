@@ -9,7 +9,9 @@
 # Installed mod loader/runtime output.
 /BepInEx/
 /doorstop_config.ini
+/\.doorstop_version
 /winhttp.dll
+/changelog.txt
 
 # Local build outputs.
 /mod-src/**/bin/
