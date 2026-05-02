@@ -16,8 +16,11 @@ public sealed class RustysExternalPopupPlugin : BaseUnityPlugin
     private ConfigEntry<string> _remotePollingUrl;
     private ConfigEntry<int> _remotePollingIntervalSeconds;
     private ConfigEntry<string> _remoteAuthToken;
+    private ConfigEntry<float> _bubbleSeconds;
+    private ConfigEntry<float> _bubbleVerticalOffset;
     private LocalHttpServer _localServer;
     private RemotePollingClient _remotePollingClient;
+    private SpeechBubblePresenter _speechBubblePresenter;
 
     private void Awake()
     {
@@ -28,6 +31,9 @@ public sealed class RustysExternalPopupPlugin : BaseUnityPlugin
         _remotePollingUrl = Config.Bind("Remote Polling", "Url", "", "HTTPS endpoint returning a popup JSON object or array.");
         _remotePollingIntervalSeconds = Config.Bind("Remote Polling", "IntervalSeconds", 10, "Remote polling interval in seconds.");
         _remoteAuthToken = Config.Bind("Remote Polling", "AuthToken", "", "Optional bearer token for the remote polling endpoint.");
+        _bubbleSeconds = Config.Bind("Speech Bubble", "Seconds", 6f, "How long each external popup speech bubble stays visible.");
+        _bubbleVerticalOffset = Config.Bind("Speech Bubble", "VerticalOffset", 1.6f, "Local Y offset above the selected character.");
+        _speechBubblePresenter = new SpeechBubblePresenter();
 
         StartLocalHttpIfEnabled();
         StartRemotePollingIfEnabled();
@@ -35,10 +41,7 @@ public sealed class RustysExternalPopupPlugin : BaseUnityPlugin
 
     private void Update()
     {
-        if (ErrorMessage.ins == null)
-        {
-            return;
-        }
+        _speechBubblePresenter.Tick();
 
         for (int i = 0; i < 8; i++)
         {
@@ -48,7 +51,24 @@ public sealed class RustysExternalPopupPlugin : BaseUnityPlugin
                 return;
             }
 
-            ErrorMessage.ins.ShowMessage(FormatForGame(message));
+            if (_speechBubblePresenter.TryShow(message, _bubbleSeconds.Value, _bubbleVerticalOffset.Value))
+            {
+                Logger.LogInfo("Displayed external popup as a character speech bubble.");
+            }
+            else
+            {
+                if (ErrorMessage.ins != null)
+                {
+                    Logger.LogInfo("No character target found; displayed external popup through ErrorMessage.");
+                    ErrorMessage.ins.ShowMessage(FormatForGame(message));
+                }
+                else
+                {
+                    Logger.LogInfo("No character target or ErrorMessage instance available yet; re-queued external popup.");
+                    EnqueueMessage(message);
+                    return;
+                }
+            }
         }
     }
 
@@ -128,6 +148,8 @@ public sealed class RustysExternalPopupPlugin : BaseUnityPlugin
 
             _pendingMessages.Enqueue(message);
         }
+
+        Logger.LogInfo("Queued external popup: " + TrimForLog(message.Message));
     }
 
     private PopupMessage DequeueMessage()
@@ -157,5 +179,15 @@ public sealed class RustysExternalPopupPlugin : BaseUnityPlugin
     private void LogCoreMessage(string message)
     {
         Logger.LogInfo(message);
+    }
+
+    private static string TrimForLog(string value)
+    {
+        if (String.IsNullOrEmpty(value))
+        {
+            return String.Empty;
+        }
+
+        return value.Length <= 80 ? value : value.Substring(0, 77) + "...";
     }
 }

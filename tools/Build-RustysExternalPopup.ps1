@@ -38,9 +38,10 @@ $bepInEx = Join-Path $root "BepInEx\core\BepInEx.dll"
 $netstandard = Join-Path $root "Rusty's Retirement_Data\Managed\netstandard.dll"
 $unityEngine = Join-Path $root "Rusty's Retirement_Data\Managed\UnityEngine.dll"
 $unityCore = Join-Path $root "Rusty's Retirement_Data\Managed\UnityEngine.CoreModule.dll"
+$unityText = Join-Path $root "Rusty's Retirement_Data\Managed\UnityEngine.TextRenderingModule.dll"
 $assemblyCSharp = Join-Path $root "Rusty's Retirement_Data\Managed\Assembly-CSharp.dll"
 
-foreach ($required in @($bepInEx, $netstandard, $unityEngine, $unityCore, $assemblyCSharp)) {
+foreach ($required in @($bepInEx, $netstandard, $unityEngine, $unityCore, $unityText, $assemblyCSharp)) {
     if (!(Test-Path $required)) {
         throw "Missing required reference: $required"
     }
@@ -49,11 +50,12 @@ foreach ($required in @($bepInEx, $netstandard, $unityEngine, $unityCore, $assem
 New-Item -ItemType Directory -Force $pluginOutDir | Out-Null
 
 $pluginSources = @(
-    (Join-Path $root "mod-src\RustysExternalPopup\RustysExternalPopupPlugin.cs")
+    (Join-Path $root "mod-src\RustysExternalPopup\RustysExternalPopupPlugin.cs"),
+    (Join-Path $root "mod-src\RustysExternalPopup\SpeechBubblePresenter.cs")
 ) + $coreSources
 
 Write-Host "Compiling plugin"
-& $csc /nologo /target:library /out:$pluginOut /r:System.Runtime.Serialization.dll /r:$bepInEx /r:$netstandard /r:$unityEngine /r:$unityCore /r:$assemblyCSharp $pluginSources
+& $csc /nologo /target:library /out:$pluginOut /r:System.Runtime.Serialization.dll /r:$bepInEx /r:$netstandard /r:$unityEngine /r:$unityCore /r:$unityText /r:$assemblyCSharp $pluginSources
 if ($LASTEXITCODE -ne 0) {
     throw "Plugin compilation failed."
 }

@@ -16,5 +16,8 @@ namespace RustysExternalPopup.Core
 
         [DataMember(Name = "id")]
         public string Id { get; set; }
+
+        [DataMember(Name = "target")]
+        public string Target { get; set; }
     }
 }

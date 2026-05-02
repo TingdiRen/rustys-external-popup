@@ -11,6 +11,7 @@ namespace RustysExternalPopup.Tests
         private static void Main()
         {
             Run("ParseJson accepts a valid popup message", ParseJsonAcceptsValidPopupMessage);
+            Run("ParseJson accepts target", ParseJsonAcceptsTarget);
             Run("ParseJson rejects missing message", ParseJsonRejectsMissingMessage);
             Run("ParseJson rejects invalid JSON", ParseJsonRejectsInvalidJson);
             Run("ParseGetMessage decodes msg query value", ParseGetMessageDecodesMsgQueryValue);
@@ -45,6 +46,18 @@ namespace RustysExternalPopup.Tests
             AssertEquals("Server detected an issue", message.Message, "message");
             AssertEquals("warning", message.Level, "level");
             AssertEquals("abc-123", message.Id, "id");
+            AssertEquals("", message.Target ?? "", "target default");
+        }
+
+        private static void ParseJsonAcceptsTarget()
+        {
+            PopupMessage message;
+            string error;
+
+            bool ok = MessageParser.TryParseJson("{\"message\":\"hello\",\"target\":\"rusty\"}", out message, out error);
+
+            AssertTrue(ok, error);
+            AssertEquals("rusty", message.Target, "target");
         }
 
         private static void ParseJsonRejectsMissingMessage()

@@ -1,6 +1,6 @@
 # Rusty's External Popup
 
-This mod lets external tools ask Rusty's Retirement to show an in-game popup through the game's existing `ErrorMessage` UI.
+This mod lets external tools ask Rusty's Retirement to show an in-game popup above a character. It falls back to the game's existing `ErrorMessage` UI if no character can be found yet.
 
 ## Install
 
@@ -41,6 +41,16 @@ Invoke-RestMethod `
   -Body '{"title":"Warning","message":"Server detected an issue","level":"warning","id":"abc-123"}'
 ```
 
+Optional `target` can select a chatter name or known NPC key such as `rusty`, `haiku`, `forbic`, `pinion`, `echo`, or `slate`:
+
+```powershell
+Invoke-RestMethod `
+  -Uri 'http://127.0.0.1:17890/popup' `
+  -Method Post `
+  -ContentType 'application/json' `
+  -Body '{"message":"hello Rusty","target":"rusty"}'
+```
+
 ## Remote Polling
 
 After launching the game once, BepInEx creates:
@@ -57,6 +67,10 @@ Enabled = true
 Url = https://your-server.example/alerts
 IntervalSeconds = 10
 AuthToken = optional-token
+
+[Speech Bubble]
+Seconds = 6
+VerticalOffset = 1.6
 ```
 
 The remote endpoint may return either one message:
